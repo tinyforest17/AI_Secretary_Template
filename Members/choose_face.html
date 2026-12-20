@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>顔を選ぶ</title>
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<main>
+  <h1>顔を選ぶ</h1>
+  <p class="lead">気に入った顔の番号を、Claude Code の会話で秘書に伝えてください。</p>
+  <div class="faces" id="list"></div>
+</main>
+<script src="faces.js"></script>
+<script>
+  const list = document.getElementById("list");
+  for (const f of window.FACES || []) {
+    const box = document.createElement("div"); box.className = "face";
+    const img = document.createElement("img"); img.src = "faces/" + f.file; img.alt = f.look;
+    const text = document.createElement("div");
+    const no = document.createElement("b"); no.textContent = f.no;
+    text.append(no, f.look); box.append(img, text); list.append(box);
+  }
+</script>
+</body>
+</html>

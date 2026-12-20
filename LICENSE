@@ -1,21 +1,41 @@
-MIT License
+# ライセンス / 利用規約
 
-Copyright (c) 2026 tinyforest17
+本テンプレート（AI Secretary Template。以下「本テンプレート」）を入手した時点で、本規約に同意したものとみなします。
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+著作権は権利者に帰属します。
+© 2026 piconlabo
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+---
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+## 1. 許可されること
+
+- 入手者本人が、本テンプレートを使って **自分の仕事・学習・作品づくりを進める** こと（商用の仕事を含みます）
+- 自分で使うために、本テンプレートのファイルを **複製・改変** すること
+- 本テンプレートを使って作った文書や作品の権利は **入手者本人に帰属** します（権利者は、あなたの成果物に対して権利を主張しません）
+- 使っている様子や画面を、SNS・ブログ・動画などで紹介すること
+
+## 2. 禁止されること
+
+- 本テンプレートそのもの（ファイル一式・その一部・改変版・顔の絵を含む）を **再配布・共有・譲渡** すること
+- 本テンプレートを **販売・転売** し、または有償無償を問わず第三者へ提供すること
+- 第三者がダウンロードできる場所（公開リポジトリ・共有ストレージなど）へ **掲載・アップロード** すること
+- 本テンプレートを主な中身とする、競合するテンプレートや教材として提供すること
+
+> ひとことで言うと「**自分の仕事や作品に使うのは自由。テンプレート自体の横流しは不可**」です。
+
+## 3. 同梱の絵について
+
+`Members/faces/` の顔の絵は、画像生成AI（Google Flow）で作ったものです。人の手だけで描いた絵として紹介しないでください。
+
+## 4. 以前の版について
+
+v1.3.0 までの版は MIT License で公開しました。その版を入手した方は、引き続き MIT License で利用できます。本規約は v1.4.0 以降に適用されます。
+
+## 5. 免責
+
+本テンプレートは現状有姿（as is）で提供されます。利用により生じたいかなる損害についても、権利者は責任を負いません。
+Claude Code などのツールの利用は、それぞれの公式の規約に従ってください。
+
+## 6. その他
+
+本規約は予告なく改定される場合があります。最新の内容は配布元でご確認ください。

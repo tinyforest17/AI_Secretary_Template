@@ -1,0 +1,32 @@
+:root { color-scheme: dark; --bg:#11131f; --card:#1e2433; --line:#3a4565; --ink:#f2f4fa; --text:#c3cadb;
+  --sub:#8a93a8; --role:#93a9ee; --accent:#f0b65c; --on:#6cc08b; }
+* { box-sizing: border-box; }
+body { margin:0; padding:36px 28px 56px; background:var(--bg); color:var(--text); line-height:1.8; font-size:16px;
+  font-family:"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Meiryo",sans-serif; }
+main { max-width:1080px; margin:0 auto; }
+h1, h2, h3 { color:var(--ink); margin:0; line-height:1.4; }
+h1 { font-size:24px; }
+.lead { margin:4px 0 28px; color:var(--sub); }
+.company { margin-top:32px; }
+.company > h2 { border-left:7px solid var(--accent); padding-left:14px; font-size:22px; margin-bottom:14px; overflow-wrap:anywhere; }
+.company > h2 small { color:var(--sub); font-size:15px; font-weight:400; margin-left:12px; }
+.cards { display:grid; gap:18px; grid-template-columns:repeat(auto-fill,minmax(min(100%,480px),1fr)); }
+.card { display:flex; gap:18px; background:var(--card); border:3px solid var(--line); border-radius:18px; padding:20px; }
+.avatar { position:relative; flex:none; width:96px; height:96px; }
+.avatar img, .avatar .noface { width:96px; height:96px; border-radius:50%; border:3px solid var(--line); object-fit:cover; background:#fff; }
+.avatar .noface { display:grid; place-items:center; background:#2a3247; color:var(--ink); font-size:36px; }
+.dot { position:absolute; right:0; bottom:4px; width:22px; height:22px; border-radius:50%; background:var(--on); border:3px solid var(--card); }
+.off .dot { background:var(--sub); }
+.text { min-width:0; flex:1; overflow-wrap:anywhere; }
+.name { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; }
+.name h3 { font-size:23px; }
+.badge { border:2px solid currentColor; border-radius:8px; padding:1px 11px; font-size:14px; font-weight:700; color:var(--on); background:rgb(108 192 139 / .12); }
+.off .badge { color:var(--sub); background:none; }
+.text p { margin:8px 0 0; }
+.text .role { margin-top:4px; color:var(--role); }
+.text .place { color:var(--sub); font-size:13px; }
+.empty { border:2px dashed var(--line); border-radius:14px; padding:28px; }
+.faces { display:grid; gap:18px; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); }
+.face { background:var(--card); border:3px solid var(--line); border-radius:18px; padding:18px; text-align:center; font-size:14px; }
+.face img { display:block; width:140px; height:140px; margin:0 auto 10px; border-radius:50%; border:3px solid var(--line); object-fit:cover; background:#fff; }
+.face b { display:block; font-size:24px; line-height:1.4; color:var(--accent); }

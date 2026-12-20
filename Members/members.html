@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>社員証</title>
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<main>
+  <h1>社員証</h1>
+  <p class="lead" id="lead"></p>
+  <div id="list"></div>
+</main>
+<script src="members.js"></script>
+<script>
+  const members = window.MEMBERS || [];
+  const list = document.getElementById("list");
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  };
+  document.getElementById("lead").textContent = members.length ? `AI社員 ${members.length}人` : "";
+  if (!members.length) list.append(el("div", "empty", "まだ誰もいません。秘書の顔と名前が決まると、ここに社員証ができます。"));
+  const companies = new Map();
+  for (const m of members) {
+    const key = m.company || "会社名なし";
+    if (!companies.has(key)) companies.set(key, []);
+    companies.get(key).push(m);
+  }
+  for (const [company, people] of companies) {
+    const section = el("section", "company");
+    const title = el("h2", "", company);
+    title.append(el("small", "", people.length + "人"));
+    const cards = el("div", "cards");
+    people.forEach(m => cards.append(card(m)));
+    section.append(title, cards);
+    list.append(section);
+  }
+  function card(m) {
+    const status = m.status || "現役";
+    const box = el("article", status === "現役" ? "card" : "card off");
+    const avatar = el("div", "avatar");
+    const noface = () => el("div", "noface", (m.name || "?").slice(0, 1));
+    if (m.face) {
+      const img = el("img"); img.alt = m.name + "の顔";
+      img.onerror = () => img.replaceWith(noface());
+      img.src = "faces/" + m.face; avatar.append(img);
+    } else avatar.append(noface());
+    avatar.append(el("span", "dot"));
+    const text = el("div", "text");
+    const name = el("div", "name");
+    name.append(el("h3", "", m.name), el("span", "badge", status));
+    text.append(name);
+    const line = (cls, value) => { if (value) text.append(el("p", cls, value)); };
+    line("role", m.role); line("", m.work); line("", m.personality);
+    if (m.place && m.place !== ".") line("place", "担当フォルダ：" + m.place);
+    box.append(avatar, text);
+    return box;
+  }
+</script>
+</body>
+</html>

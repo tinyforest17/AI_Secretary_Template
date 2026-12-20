@@ -24,7 +24,7 @@
 
 `Secretary/Secretary.md` の「起動時の判定」に従い、状態を見て適切なフェーズから入る:
 
-1. **`Secretary/Owner.md` が無い** → 初回。オンボーディング（秘書キャラ決定 → オーナープロフィール → 企画）を開始
+1. **`Secretary/Owner.md` が無い** → 初回。オンボーディング（本社か1つの企画かを選ぶ → 秘書キャラと顔の決定 → オーナープロフィール → 企画）を開始
 2. **`Owner.md` はあるが `Concept.md` の企画が未完** → 企画の続きから再開
 3. **`Concept.md` まで揃っている** → 運用フェーズ。`Tasks.md`・`History.md` を読んで続きから
 
@@ -39,12 +39,16 @@
 | `.claude/commands/Secretary.md` | `/Secretary` コマンド定義。毎回ここから秘書を起動する | 常設 |
 | `CLAUDE.md` | 本ファイル。全体の道案内 | 常設 |
 | `Secretary/Secretary.md` | 秘書の振る舞い・進行管理ルール（キャラ非依存） | 常設 |
+| `Secretary/Archive_rules.md` | 記録が溜まったときの切り離しルール | 常設 |
+| `Members/` | AI社員の名簿・顔の絵・社員証のページ | 常設 |
 | `Materials/` | 持ち込み資料置き場。オーナーが外部から持ち込む参考資料（画像・モック・図面・メモ等）を入れる。秘書が企画時に参照する | 常設 |
-| `Templates/Concept_template.md` | 企画書の空雛形 | 常設 |
+| `Templates/Headquarters_template.md` | 本社用の空雛形 | 常設 |
+| `Templates/Concept_template.md` | 1つの企画用の空雛形 | 常設 |
 | `Secretary/Owner.md` | 秘書キャラ設定＋オーナープロフィール | 初回オンボーディングで生成 |
-| `Concept.md` | 企画（このプロジェクトの目的・やることを固めたもの） | 企画フェーズで生成 |
+| `Concept.md` | 本社ならやりたいこと全体の一覧、1つの企画なら企画書 | 企画フェーズで生成 |
 | `Secretary/Tasks.md` | TODO（これからやること） | 運用中に生成・更新 |
 | `Secretary/History.md` | 作業履歴（いつ何をやったか。**最新を上に追記**） | 運用中に生成・更新 |
+| `Secretary/Archive/` | 切り離した古い記録。昔のことを調べるときだけ検索する | 溜まったら生成 |
 
 ---
 
