@@ -1,0 +1,2 @@
+# Windows でも動くように、.sh の改行をそろえる
+*.sh text eol=lf

@@ -41,6 +41,8 @@
 | `Secretary/Secretary.md` | 秘書の振る舞い・進行管理ルール（キャラ非依存） | 常設 |
 | `Secretary/Archive_rules.md` | 記録が溜まったときの切り離しルール | 常設 |
 | `Members/` | AI社員の名簿・顔の絵・社員証のページ | 常設 |
+| `Office/` | バーチャルカンパニーの画面。`/Office` で開く（あとで使う機能。今は触らなくて大丈夫） | 常設 |
+| `Meetings/` | AI社員のブレスト会議。ゲストのカードと議事録。`/Meeting` で開く（あとで使う機能。今は触らなくて大丈夫） | 常設 |
 | `Materials/` | 持ち込み資料置き場。オーナーが外部から持ち込む参考資料（画像・モック・図面・メモ等）を入れる。秘書が企画時に参照する | 常設 |
 | `Templates/Headquarters_template.md` | 本社用の空雛形 | 常設 |
 | `Templates/Concept_template.md` | 1つの企画用の空雛形 | 常設 |

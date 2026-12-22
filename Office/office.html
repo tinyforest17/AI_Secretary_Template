@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>バーチャルカンパニー</title>
+<link rel="stylesheet" href="office.css">
+</head>
+<body>
+<main>
+  <header><h1 id="title"></h1><p id="count"></p>
+    <nav><button class="tab" id="tab-floor" type="button">フロア</button><button class="tab" id="tab-staff" type="button">社員一覧</button></nav>
+    <button class="btn" id="stop" type="button">動きを止める</button></header>
+  <div id="floor">
+  <section class="floor"><h2>1階　本社 <small>社長と秘書</small></h2><div class="rooms" id="hq"></div></section>
+  <section class="floor"><h2>2階　子会社 <small id="subs"></small></h2><div class="rooms" id="sub"></div></section>
+  </div>
+  <section class="floor" id="staff" hidden><h2>社員一覧 <small id="staffs"></small></h2><div class="staff" id="list"></div></section>
+</main>
+<dialog id="card"><h3></h3><dl></dl><button class="btn" type="button">閉じる</button></dialog>
+<script src="../Members/members.js"></script>
+<script src="office.js"></script>
+<script src="../Meetings/replay.js"></script>
+<script>
+  const O = window.OFFICE || {}, members = window.MEMBERS || [];
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const $ = id => document.getElementById(id);
+  // 部屋の絵が決まっていない会社には、上から順に割り当てる
+  const spare = ["web", "design", "shop", "pr", "studio", "video", "music", "recording", "machine"];
+  const bubbles = [];
+  $("title").textContent = O.company || "わたしの会社";
+  document.title = $("title").textContent + "｜バーチャルカンパニー";
+
+  function face(m) {
+    const body = el("div", "body"), pic = el("div", "pic");
+    const noface = () => { pic.classList.add("noface"); pic.textContent = (m.name || "?").slice(0, 1); };
+    if (m.face) {
+      const img = el("img"); img.alt = "";
+      img.onerror = noface;
+      img.src = "../Members/faces/" + m.face; pic.append(img);
+    } else noface();
+    body.append(pic);
+    body.append(el("span", "dot"));
+    return body;
+  }
+
+  function person(m, company) {
+    const off = m.status && m.status !== "現役";
+    const p = el("button", off ? "person off" : "person"); p.type = "button";
+    const info = ((O.people || {})[company] || {})[m.name] || {};
+    const lines = off ? [["say", "お休み中"]] : [["say", info.now], ["talk", info.talk]].filter(l => l[1]);
+    if (lines.length) {
+      const b = el("div", "bubble " + lines[0][0], lines[0][1]); p.append(b);
+      if (lines.length > 1) bubbles.push({ b, lines, i: 0 });
+    }
+    p.append(face(m), el("span", "name", m.name));
+    p.onclick = () => show(m, info);
+    return p;
+  }
+
+  function room(sign, art, people, company) {
+    const r = el("article", "room"); r.style.backgroundImage = `url("rooms/${art}.jpg")`;
+    const crew = el("div", people.length > 2 ? "crew crowd" : "crew"); people.forEach(m => crew.append(person(m, company)));
+    r.append(el("div", "sign", sign), crew);
+    return r;
+  }
+
+  function show(m, info) {
+    const d = $("card"), dl = d.querySelector("dl");
+    d.querySelector("h3").textContent = m.name; dl.replaceChildren();
+    [["役目", m.role], ["いまやること", info.now], ["任せていること", m.work], ["人柄", m.personality], ["担当フォルダ", m.place === "." ? "" : m.place]]
+      .forEach(([k, v]) => { if (v) dl.append(el("dt", "", k), el("dd", "", v)); });
+    d.showModal();
+  }
+  $("card").querySelector("button").onclick = () => $("card").close();
+
+  const owner = Object.assign({ name: "社長", role: "社長（あなた）" }, O.owner);
+  $("hq").append(room("社長室", "president", [owner], "社長室"));
+  $("hq").append(room("受付・秘書室", "reception", members.filter(m => m.company === "本社"), "本社"));
+  const meet = el("div", "room meeting"), board = el("div", "board");
+  // 議事録があれば、新しい順に並べる。押すと、その会議の再生画面が開く
+  const logs = (window.MEETING_LOGS || "").replace(/\r/g, "").split(/^(?=# 議題[：:])/m).filter(t => /^# 議題/.test(t))
+    .map(t => t.split("\n")).map(l => ({ title: l[0].replace(/^# 議題[：:]\s*/, ""), when: l.slice(1).find(x => x.trim()) || "" })).sort((a, b) => b.when.localeCompare(a.when));
+  const topics = logs.length ? logs.map(x => x.title) : O.meetings || [];
+  board.append(el("b", "", topics.length ? "これまでの会議" : "まだ会議はありません"));
+  if (topics.length) { const ul = el("ul"); topics.slice(0, 4).forEach((t, i) => { const li = el("li"), a = el(logs.length ? "a" : "span", "", t); if (logs.length) a.href = "../Meetings/replay.html#" + (i + 1); li.append(a); ul.append(li); }); board.append(ul); }
+  else board.append(el("p", "", "会議を開くと、議題がここに出ます"));
+  meet.append(el("div", "sign", "会議室"), board);
+  if (logs.length) { const a = el("a", "btn replay", "会議を見返す"); a.href = "../Meetings/replay.html"; meet.append(a); }
+  $("hq").append(meet);
+  const subs = [...new Set(members.map(m => m.company).filter(c => c && c !== "本社"))];
+  subs.forEach((c, i) => $("sub").append(room(c, (O.rooms || {})[c] || spare[i % spare.length], members.filter(m => m.company === c), c)));
+  const v = el("div", "room vacant");
+  v.append(el("b", "", "空き部屋"), el("span", "", "次の子会社は、ここに入ります"));
+  $("sub").append(v);
+  $("subs").textContent = subs.length ? subs.length + "社" : "まだありません";
+  $("count").textContent = `AI社員 ${members.length}人` + (O.updated ? `　／　${O.updated} の様子` : "");
+
+  // 社員一覧：社員証を並べる
+  members.forEach(m => {
+    const off = m.status && m.status !== "現役", info = ((O.people || {})[m.company] || {})[m.name] || {};
+    const c = el("article", off ? "pass off" : "pass"), top = el("div", "top"), who = el("div", "who"), dl = el("dl");
+    who.append(el("span", "firm", m.company), el("h3", "", m.name), el("p", "role", m.role));
+    top.append(face(m), who);
+    [["いまやること", off ? "お休み中" : info.now], ["任せていること", m.work], ["人柄", m.personality], ["担当フォルダ", m.place === "." ? "" : m.place]]
+      .forEach(([k, v]) => { if (v) dl.append(el("dt", "", k), el("dd", "", v)); });
+    c.append(top, dl); $("list").append(c);
+  });
+  if (!members.length) $("list").append(el("p", "", "まだ誰もいません。秘書が決まると、ここに社員証が並びます。"));
+  $("staffs").textContent = members.length ? members.length + "人" : "";
+  function view(staff) {
+    $("floor").hidden = staff; $("staff").hidden = !staff; $("stop").hidden = staff;
+    $("tab-floor").setAttribute("aria-pressed", !staff); $("tab-staff").setAttribute("aria-pressed", staff);
+  }
+  $("tab-floor").onclick = () => view(false);
+  $("tab-staff").onclick = () => view(true);
+  view(location.hash === "#members");
+
+  let moving = true;
+  setInterval(() => {
+    if (!moving) return;
+    bubbles.forEach((x, n) => setTimeout(() => {
+      x.b.style.opacity = 0;
+      setTimeout(() => {
+        x.i = (x.i + 1) % x.lines.length;
+        x.b.className = "bubble " + x.lines[x.i][0]; x.b.textContent = x.lines[x.i][1]; x.b.style.opacity = 1;
+      }, 300);
+    }, n * 700));
+  }, 7000);
+  $("stop").onclick = e => {
+    moving = !moving; document.body.classList.toggle("still", !moving);
+    e.target.textContent = moving ? "動きを止める" : "動かす";
+  };
+</script>
+</body>
+</html>

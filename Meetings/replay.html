@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>会議の再生</title>
+<link rel="stylesheet" href="../Office/office.css">
+<link rel="stylesheet" href="replay.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>会議の再生</h1>
+    <select id="pick" aria-label="会議を選ぶ"></select>
+    <nav><a class="btn" id="office" href="../Office/office.html" hidden>オフィスへ</a></nav>
+  </header>
+  <p class="empty" id="empty" hidden></p>
+  <div id="show">
+    <div class="ctrl">
+      <button class="btn main" id="play" type="button">一時停止</button>
+      <button class="btn" id="again" type="button">最初から</button>
+      <span class="speeds" role="group" aria-label="速さ"><button class="btn" type="button" data-speed="1">×1</button><button class="btn" type="button" data-speed="2">×2</button><button class="btn" type="button" data-speed="4">×4</button></span>
+      <button class="btn" id="all" type="button">結果まで進める</button>
+      <span id="turn"></span>
+    </div>
+    <div class="hall">
+      <section class="stage" aria-label="会議室">
+        <div class="wb"><p class="topic" id="topic"></p><p class="info" id="info"></p><ol id="ideas"></ol><div id="decided" hidden></div></div>
+        <div class="seats" id="seats"></div>
+        <div class="table"></div>
+      </section>
+      <section class="talk" id="talk" aria-label="発言" tabindex="0"></section>
+    </div>
+    <section class="floor" id="result" hidden></section>
+  </div>
+</main>
+<script src="../Members/members.js"></script>
+<script src="../Office/office.js"></script>
+<script src="replay.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const members = window.MEMBERS || [], O = window.OFFICE || {};
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const COLOR = { "🔵": "#3b74c9", "🟢": "#2f8f62", "🟣": "#8257b8", "🟠": "#c26a14", "🟤": "#8a5a3b", "🎫": "#a87708", "📝": "#26304a" };
+
+  // 議事録（Markdown）を読む。1行目の「# 議題：」が会議の区切り
+  const meetings = (window.MEETING_LOGS || "").replace(/\r/g, "").split(/^(?=# 議題[：:])/m).filter(t => /^# 議題/.test(t)).map(read).sort((a, b) => b.info.localeCompare(a.info));
+
+  function read(text) {
+    const m = { title: text.split("\n")[0].replace(/^# 議題[：:]\s*/, ""), steps: [], ideas: {}, parts: {} };
+    const blocks = text.split(/^## (?=\d+\.)/m), head = blocks.shift().split("\n").slice(1).filter(Boolean);
+    m.info = head[0] || ""; m.chair = ((head[1] || "").match(/司会兼参加者[：:]\s*([^／/（]+)/) || [])[1] || "";
+    blocks.forEach(b => { const i = b.indexOf("\n"), n = parseInt(b, 10); if (n >= 5 && m.log != null) m.log += "\n" + b; else if (n === 5) m.log = b.slice(i + 1); else m.parts[n] = b.slice(i + 1).trim(); });
+    let cur = null;
+    (m.log || "").split("\n").forEach(line => {
+      const l = line.trim(); let r;
+      if (/^(-{3,}|`{3,}.*)$/.test(l) || /^\[挙手メモ\]/.test(l)) return;
+      if (r = l.match(/^[（(]\s*(\d+)\s*[\/／]\s*(\d+)\s*[）)]\s*([^\s*]*)\s*\*\*(.+?)\*\*[\s：:]*(.*)$/)) m.steps.push(cur = { kind: "turn", n: r[1], of: r[2], mark: r[3].replace(/\uFE0F/g, ""), who: r[4].replace(/[：:]$/, ""), text: r[5] });
+      else if (r = l.match(/^\**[（(]司会[）)]\**\s*[：:]?\s*(.*)$/)) m.steps.push(cur = { kind: "mc", who: m.chair || "司会", text: r[1] });
+      else if (r = l.match(/^\**オーナー\**\s*[：:]\s*\**\s*(.*)$/)) m.steps.push(cur = { kind: "owner", who: "オーナー", text: r[1] });
+      else if (/^📋/.test(l)) m.steps.push(cur = { kind: "sheet", who: "", text: l });
+      else if (cur) cur.text += "\n" + l;
+    });
+    m.steps.forEach(s => {
+      s.text = s.text.trim().replace(/\n{3,}/g, "\n\n");
+      if (s.kind === "turn") for (const h of [s.who + "：", s.who + ":"]) if (s.text.startsWith(h)) s.text = s.text.slice(h.length).trim();
+      for (const r of s.text.matchAll(/案(\d+)\s*[：:]?\s*「([^」\n]+)」/g)) m.ideas[r[1]] = m.ideas[r[1]] || r[2];
+    });
+    rows(m.parts[2]).slice(1).forEach(c => { const n = (c[0].match(/\d+/) || [])[0]; if (n) m.ideas[n] = (c[0].match(/「(.+?)」/) || [0, c[0].replace(/^案?\d+[\s：:.]*/, "") || m.ideas[n]])[1]; });
+    return m;
+  }
+  function rows(t) { return (t || "").split("\n").filter(l => /^\s*\|/.test(l) && !/^[\s|:\-]+$/.test(l)).map(l => l.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim())); }
+
+  // **太字** だけを飾りにして、文字をそのまま入れる
+  function fill(box, text) {
+    box.replaceChildren();
+    text.split(/\*\*(.+?)\*\*/g).forEach((t, i) => box.append(i % 2 ? el("b", "", t) : document.createTextNode(t)));
+  }
+
+  function who(name) {
+    if (name === "オーナー") { const o = O.owner || {}; return { label: o.name || "オーナー", face: o.face, tag: "決める人" }; }
+    const g = name.match(/^ゲスト\s*[（(・]?\s*([^）)]*)/);
+    if (g) return { label: g[1] || "ゲスト", guest: true, tag: "ゲスト" };
+    const base = name.replace(/\s*[（(].*$/, ""), p = members.find(x => x.name === base) || {};
+    return { label: base, face: p.face, tag: base === M.chair ? "司会" : p.company || "" };
+  }
+  function face(name) {
+    const w = who(name), pic = el("span", w.guest ? "pic guest" : "pic");
+    const letter = () => { pic.classList.add("noface"); pic.textContent = w.guest ? "👤" : w.label.slice(0, 1); };
+    if (w.face) { const i = el("img"); i.alt = ""; i.onerror = letter; i.src = "../Members/faces/" + w.face; pic.append(i); } else letter();
+    return pic;
+  }
+
+  let M, at = 0, timer = 0, playing = true, speed = 1, only = "", busy = null;
+
+  function open(i) {
+    M = meetings[i]; only = "";
+    $("topic").textContent = M.title; $("info").textContent = M.info.split("／").filter(x => !/^\s*(終了|話した回数)/.test(x)).join("／");
+    const names = [...new Set(M.steps.filter(s => s.kind === "turn").map(s => s.who))], color = {};
+    M.steps.forEach(s => { if (s.kind === "turn") color[s.who] = COLOR[s.mark] || "#5d6784"; });
+    M.color = n => n === "オーナー" ? "#b4402e" : color[n] || COLOR["📝"];
+    if (M.steps.some(s => s.kind === "owner")) names.push("オーナー");
+    $("seats").replaceChildren(...names.map(n => {
+      const w = who(n), b = el("button", "seat"); b.type = "button"; b.dataset.who = n; b.style.setProperty("--who", M.color(n));
+      b.title = w.label + "の発言だけを目立たせる";
+      b.append(face(n), el("span", "name", w.label), el("small", "", w.tag));
+      b.onclick = () => { only = only === n ? "" : n; mark(); };
+      return b;
+    }));
+    result(); restart();
+  }
+
+  function restart() {
+    clearTimeout(timer); at = 0; busy = null; $("talk").replaceChildren(); $("ideas").replaceChildren(); $("result").hidden = $("decided").hidden = true; $("turn").textContent = "";
+    speak(""); mark(); setPlaying(true);
+    if (!M.steps.length) { $("talk").append(el("p", "empty", "この議事録には発言の記録が見つからないので、結果だけを出しています。")); finish(); }
+  }
+  function setPlaying(on) {
+    playing = on; clearTimeout(timer);
+    const done = at >= M.steps.length && !busy;
+    $("play").textContent = done ? "もう一度見る" : on ? "一時停止" : "再生する";
+    if (on && !done) step();
+  }
+
+  // 1つずつ：考え中の点 → 文字が流れる → 次へ
+  function step() {
+    if (busy) return busy();
+    if (at >= M.steps.length) return finish();
+    const s = M.steps[at++], plain = s.text.replace(/\*\*/g, ""), p = bubble(s);
+    let i = 0;
+    speak(s.who);
+    if (s.kind !== "sheet") p.append(...[0, 1, 2].map(() => el("i", "dot3")));
+    const end = () => { busy = null; fill(p, s.text); board(s); follow(); timer = setTimeout(step, (s.kind === "mc" ? 700 : 1300) / speed); };
+    busy = () => {
+      if (s.kind === "sheet" || calm || i >= plain.length) { if (calm && i === 0 && s.kind !== "sheet") { i = plain.length; fill(p, s.text); follow(); timer = setTimeout(busy, plain.length * 40 / speed); return; } return end(); }
+      i += s.kind === "mc" ? 2 : 1; p.textContent = plain.slice(0, i); follow();
+      timer = setTimeout(busy, (/[。！？\n]/.test(plain[i - 1]) ? 190 : 34) / speed);
+    };
+    follow(); timer = setTimeout(busy, (s.kind === "sheet" ? 900 : 750) / speed);
+  }
+  function bubble(s) {
+    const d = el("div", "msg " + s.kind), p = el("p");
+    d.dataset.who = s.who; d.style.setProperty("--who", M.color(s.who));
+    if (s.kind !== "sheet") {
+      const w = who(s.who), h = el("div", "by"); h.append(el("b", "", w.label));
+      h.append(el("small", "", s.kind === "turn" ? (w.guest ? "ゲスト　" : "") + s.n + "/" + s.of : s.kind === "mc" ? "司会の進行" : "決める人"));
+      d.append(face(s.who)); const box = el("div", "box"); box.append(h, p); d.append(box);
+      if (s.kind === "turn") $("turn").textContent = `${s.n}回目／${s.of}回`;
+    } else { d.append(p); }
+    $("talk").append(d); mark(); return p;
+  }
+  function board(s) {
+    if (s.kind === "sheet") return;
+    for (const r of s.text.matchAll(/案(\d+)/g)) {
+      const n = +r[1]; if (!M.ideas[n] || $("ideas").querySelector(`[data-n="${n}"]`)) continue;
+      const li = el("li", "", M.ideas[n]); li.dataset.n = n; li.value = n;
+      const next = [...$("ideas").children].find(x => +x.dataset.n > n); $("ideas").insertBefore(li, next || null);
+    }
+  }
+  function speak(name) { document.querySelectorAll(".seat").forEach(b => b.classList.toggle("on", b.dataset.who === name)); }
+  function mark() {
+    document.querySelectorAll(".seat").forEach(b => b.setAttribute("aria-pressed", b.dataset.who === only));
+    document.querySelectorAll(".msg").forEach(d => d.classList.toggle("dim", !!only && d.dataset.who !== only));
+  }
+  // 自分で上に戻って読んでいるときは、勝手に下へ動かさない
+  let stick = true;
+  $("talk").onscroll = () => { const t = $("talk"); stick = t.scrollHeight - t.scrollTop - t.clientHeight < 90; };
+  function follow() { if (stick) $("talk").scrollTop = $("talk").scrollHeight; }
+
+  function finish() { clearTimeout(timer); busy = null; at = M.steps.length; speak(""); $("result").hidden = $("decided").hidden = false; setPlaying(false); $("decided").scrollIntoView({ block: "nearest" }); }
+  function skip() {
+    clearTimeout(timer); if (busy) { $("talk").lastChild.remove(); at--; busy = null; }
+    while (at < M.steps.length) { const s = M.steps[at++]; fill(bubble(s), s.text); board(s); }
+    stick = true; follow(); finish(); $("result").scrollIntoView({ behavior: calm ? "auto" : "smooth" });
+  }
+
+  function result() {
+    const R = $("result"); R.replaceChildren(el("h2", "", "会議の結果"));
+    const D = $("decided"), p = el("p"), see = el("a", "", "くわしい結果は、下にあります"); see.href = "#result";
+    fill(p, (M.parts[1] || "まだ決まっていません").replace(/^\s*([-*・]|\d+[.．])\s+/gm, "").trim());
+    D.replaceChildren(el("b", "", "決まったこと"), p, see);
+    const block = (title, text, cls) => {
+      if (!text) return; const b = el("article", "res " + (cls || "")); b.append(el("h3", "", title));
+      let ul = null;
+      text.split("\n").forEach(l => {
+        const t = l.trim(); if (!t) return;
+        const item = t.replace(/^([-*・]|\d+[.．])\s+/, ""), p = el(item !== t ? "li" : "p"); fill(p, item);
+        if (item !== t) { if (!ul) b.append(ul = el("ul")); ul.append(p); } else { ul = null; b.append(p); }
+      });
+      R.append(b);
+    };
+    block("決まったこと", M.parts[1] || "まだ決まっていません", "good");
+    const t = rows(M.parts[2]);
+    if (t.length > 1) {
+      const b = el("article", "res"), g = el("div", "cards"); b.append(el("h3", "", "出た案"));
+      t.slice(1).forEach(c => {
+        const a = el("div", "idea"); a.append(el("b", "", (/^\d+$/.test(c[0]) ? "案" : "") + c[0])); const dl = el("dl");
+        c.slice(1).forEach((x, i) => { if (x) { const dd = el("dd"); fill(dd, x); dl.append(el("dt", "", t[0][i + 1] || ""), dd); } }); a.append(dl); g.append(a);
+      });
+      b.append(g); R.append(b);
+    } else block("出た案", M.parts[2]);
+    block("意見が分かれた点", M.parts[3]); block("オーナーが決めること", M.parts[4]);
+  }
+
+  $("play").onclick = () => at >= M.steps.length && !busy ? restart() : setPlaying(!playing);
+  $("again").onclick = restart; $("all").onclick = skip;
+  const pace = v => { speed = v; document.querySelectorAll("[data-speed]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.speed === v)); };
+  document.querySelectorAll("[data-speed]").forEach(b => b.onclick = () => pace(+b.dataset.speed));
+  $("office").hidden = !O.company;
+  if (meetings.length) {
+    meetings.forEach((m, i) => { const o = el("option", "", (m.info.match(/\d{4}-\d{2}-\d{2}/) || [""])[0].slice(5).replace("-", "/") + "　" + m.title); o.value = i; $("pick").append(o); });
+    $("pick").onchange = e => open(+e.target.value);
+    const jump = () => { const i = Math.min(Math.max(parseInt(location.hash.slice(1), 10) || 1, 1), meetings.length) - 1; $("pick").value = i; open(i); };
+    pace(1); jump(); onhashchange = () => { if (/^#\d+$/.test(location.hash)) jump(); };
+  } else {
+    $("pick").hidden = $("show").hidden = true; $("empty").hidden = false;
+    $("empty").textContent = "まだ会議の記録がありません。/Meeting で会議を開くと、ここで様子を見返せます。";
+  }
+</script>
+</body>
+</html>
